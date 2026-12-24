@@ -1,0 +1,75 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>أحسن دين</title>
+<style>
+:root{--bg:#f7f8f5;--fg:#10261d;--card:#fff;--g:#0d4a36;--au:#b8912f}
+.dark{--bg:#08201a;--fg:#eef3ee;--card:#0f3228;--au:#d9b65a}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.8 "Noto Naskh Arabic",serif;padding:env(safe-area-inset-top) 0 90px}
+header{background:var(--g);color:#fff;padding:18px;text-align:center;border-bottom:4px double var(--au)}
+header h1{margin:0;font-size:28px}main{padding:14px;max-width:700px;margin:auto}
+.c{background:var(--card);border-bottom:1px solid #b8912f55;padding:12px;margin-bottom:8px;border-radius:8px}
+button,select{font:inherit;background:var(--g);color:#fff;border:1px solid var(--au);border-radius:8px;padding:6px 14px;margin:3px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--g);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;margin:0;font-size:15px;padding:14px 0}nav .on{color:#f0d488}
+.ay{font-size:25px;line-height:2.3}.big{font-size:72px;width:220px;height:220px;border-radius:50%;display:block;margin:20px auto;border-width:5px}
+#needle{font-size:120px;color:var(--au);text-align:center;transition:transform .2s}
+</style></head><body>
+<header><h1>أحسن دين</h1><div>طريقك إلى الطمأنينة</div></header><main id="m"></main><nav id="n"></nav>
+<script>
+const $=id=>document.getElementById(id),R=Math.PI/180;
+const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch(e){return d}},set=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){}};
+if(get('dark'))document.body.classList.add('dark');
+const METHODS={egypt:['الهيئة المصرية',19.5,17.5],makkah:['أم القرى',18.5,0],mwl:['رابطة العالم الإسلامي',18,17]};
+function times(date,lat,lng,method){
+ const tz=-date.getTimezoneOffset()/60,[,fa,ia]=METHODS[method];
+ const d=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),12)/864e5-10957.5-lng/360;
+ const g=(357.529+.98560028*d)*R,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=(23.439-.00000036*d)*R;
+ const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R/15,dec=Math.asin(Math.sin(e)*Math.sin(L));
+ let eq=((q/15-ra)%24+36)%24-12;const noon=12+tz-lng/15-eq;
+ const h=alt=>Math.acos((Math.sin(alt*R)-Math.sin(lat*R)*Math.sin(dec))/(Math.cos(lat*R)*Math.cos(dec)))/R/15;
+ const asr=Math.atan(1/(1+Math.tan(Math.abs(lat*R-dec))))/R,set_=noon+h(-.833);
+ return {'الفجر':noon-h(-fa),'الشروق':noon-h(-.833),'الظهر':noon,'العصر':noon+h(asr),'المغرب':set_,'العشاء':ia?noon+h(-ia):set_+1.5};
+}
+const fmt=t=>{if(isNaN(t))return'—';let m=Math.round(t*60)%1440;return new Date(2000,0,1,0,m).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})};
+function locate(){navigator.geolocation.getCurrentPosition(p=>{set('loc',[p.coords.latitude,p.coords.longitude]);show(cur)},()=>alert('اسمح بالوصول للموقع وشغّل GPS ثم حاول مرة أخرى'),{timeout:15000})}
+const ADHKAR=[
+['اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء لك بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت',1,'الصباح والمساء، البخاري'],
+['سبحان الله وبحمده',100,'الصباح والمساء، مسلم'],
+['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3,'الصباح والمساء، أبو داود والترمذي'],
+['باسمك اللهم أموت وأحيا',1,'النوم، البخاري'],
+['الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور',1,'الاستيقاظ، البخاري'],
+['سبحان الله',33,'بعد الصلاة، مسلم'],['الحمد لله',33,'بعد الصلاة، مسلم'],['الله أكبر',33,'بعد الصلاة، مسلم'],
+['لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',1,'تمام المائة بعد الصلاة، مسلم']];
+async function api(path){const k='q:'+path,c=get(k);if(c)return c;const r=await fetch('https://api.alquran.cloud/v1/'+path);if(!r.ok)throw 0;const d=(await r.json()).data;set(k,d);return d}
+const audio=new Audio();
+function play(list,i){if(i>=list.length)return;audio.src='https://cdn.islamic.network/quran/audio/128/ar.alafasy/'+list[i]+'.mp3';audio.onended=()=>play(list,i+1);audio.play().catch(()=>alert('تعذر تشغيل الصوت، تأكد من الإنترنت'))}
+const offline='<div class="c">تعذر التحميل. تأكد من الإنترنت ثم <button onclick="show(cur)">حاول مرة أخرى</button></div>';
+async function quran(){$('m').innerHTML='جارٍ التحميل…';try{const s=await api('surah');if(cur!='القرآن')return;const last=get('last');
+ $('m').innerHTML=(last?`<button onclick="surah(${last})">متابعة القراءة: ${s[last-1].name}</button>`:'')+s.map(x=>`<div class="c" onclick="surah(${x.number})">${x.number}. ${x.name} (${x.numberOfAyahs} آية)</div>`).join('')}catch(e){$('m').innerHTML=offline}}
+async function surah(n){audio.pause();$('m').innerHTML='جارٍ التحميل…';try{const [u,t]=await api(`surah/${n}/editions/quran-uthmani,ar.muyassar`);if(cur!='القرآن')return;set('last',n);const ids=u.ayahs.map(a=>a.number);
+ $('m').innerHTML=`<button onclick="quran()">كل السور</button><button id="all">تشغيل السورة</button><button onclick="audio.pause()">إيقاف</button>`+u.ayahs.map((a,i)=>`<div class="c"><div class="ay">${a.text} ﴿${a.numberInSurah}﴾</div><button onclick="play([${a.number}],0)">استماع</button><details><summary>التفسير الميسر</summary>${t.ayahs[i].text}</details></div>`).join('');
+ $('all').onclick=()=>play(ids,0);scrollTo(0,0)}catch(e){$('m').innerHTML=offline}}
+function home(){const loc=get('loc'),meth=get('meth','egypt'),now=new Date();
+ let h=`<div class="c">${now.toLocaleDateString('ar-EG',{dateStyle:'full'})}<br>${now.toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{dateStyle:'long'})}</div>`;
+ h+=`<select onchange="set('meth',this.value);home()">${Object.entries(METHODS).map(([k,v])=>`<option value="${k}" ${k==meth?'selected':''}>${v[0]}</option>`).join('')}</select><button onclick="locate()">تحديد موقعي</button><button onclick="set('dark',document.body.classList.toggle('dark'))">ليلي / نهاري</button>`;
+ if(loc){const t=times(now,...loc,meth),n=now.getHours()+now.getMinutes()/60;
+  let e=Object.entries(t).find(([k,v])=>k!='الشروق'&&v>n),left;
+  if(e)left=e[1]-n;else{const f=times(new Date(+now+864e5),...loc,meth)['الفجر'];e=['الفجر',f];left=f+24-n}
+  const m=Math.max(1,Math.round(left*60));
+  h+=`<div class="c"><b>الصلاة القادمة: ${e[0]}</b><br>بعد ${Math.floor(m/60)} ساعة و${m%60} دقيقة</div>`+Object.entries(t).map(([k,v])=>`<div class="c">${k}: ${fmt(v)}</div>`).join('')}
+ else h+='<div class="c">حدد موقعك لعرض مواقيت الصلاة</div>';
+ $('m').innerHTML=h}
+let counts={};
+function adhkar(){$('m').innerHTML=ADHKAR.map((a,i)=>`<div class="c">${a[0]}<br><small>${a[2]}</small><br><button onclick="counts[${i}]=Math.min(${a[1]},(counts[${i}]||0)+1);this.textContent=counts[${i}]+' / ${a[1]}'">${counts[i]||0} / ${a[1]}</button></div>`).join('')}
+function tasbih(){const w=get('word','سبحان الله');$('m').innerHTML=`<select onchange="set('word',this.value);tasbih()">${['سبحان الله','الحمد لله','الله أكبر','أستغفر الله'].map(x=>`<option ${x==w?'selected':''}>${x}</option>`).join('')}</select><button class="big" id="b">${get('n:'+w,0)}</button><button id="z">تصفير</button>`;
+ $('b').onclick=()=>{const c=get('n:'+w,0)+1;set('n:'+w,c);$('b').textContent=c;navigator.vibrate?.(20)};
+ $('z').onclick=()=>{if(confirm('تصفير العداد؟')){set('n:'+w,0);tasbih()}}}
+let qdir=null;
+function qibla(){const loc=get('loc');if(!loc){$('m').innerHTML='<button onclick="locate()">حدد موقعي أولاً</button>';return}
+ const [a,o]=loc,d=(39.8262-o)*R,k=21.4225*R;qdir=(Math.atan2(Math.sin(d),Math.cos(a*R)*Math.tan(k)-Math.sin(a*R)*Math.cos(d))/R+360)%360;
+ $('m').innerHTML=`<div class="c">القبلة ${qdir.toFixed(0)}° من الشمال. ضع الهاتف أفقياً وحرّكه على شكل رقم 8 للمعايرة، وابتعد عن المعادن.</div><div id="needle">⬆</div><div class="c" id="st">إذا لم يتحرك السهم فاستخدم الدرجة مع بوصلة خارجية.</div>`}
+addEventListener('deviceorientationabsolute',e=>{const el=$('needle');if(el&&e.alpha!=null){el.style.transform=`rotate(${qdir-(360-e.alpha)}deg)`;$('st').textContent='السهم يشير إلى القبلة'}});
+const TABS={'الرئيسية':home,'القرآن':quran,'الأذكار':adhkar,'التسبيح':tasbih,'القبلة':qibla};let cur='الرئيسية';
+function show(t){cur=t;audio.pause();TABS[t]();[...$('n').children].forEach(b=>b.className=b.textContent==t?'on':'')}
+$('n').innerHTML=Object.keys(TABS).map(t=>`<button onclick="show('${t}')">${t}</button>`).join('');show(cur);
+setInterval(()=>cur=='الرئيسية'&&document.activeElement.tagName!='SELECT'&&home(),60000);
+</script></body></html>
